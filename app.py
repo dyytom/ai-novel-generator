@@ -110,8 +110,8 @@ with tab_memory:
     st.write("长篇记忆用于跨章节追踪剧情摘要、人物状态与关系、不可违反的世界规则，以及尚未回收的伏笔。内容会随项目保存，也可以手动修改。")
     memory_key = f"story_memory_{project_id}"
     if st.button("🧠 根据已写章节整理 / 更新记忆", disabled=not chapters):
-        source_chapters = "\\n\\n".join(
-            f"第{item['chapter_number']}章：\\n{item['content'][:5000]}"
+        source_chapters = "\n\n".join(
+            f"第{item['chapter_number']}章：\n{item['content'][:5000]}"
             for item in chapters[-12:]
         )
         memory_prompt = f"""请为长篇小说《{title}》更新一份可供后续章节使用的连续性记忆。
