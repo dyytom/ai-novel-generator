@@ -15,6 +15,7 @@ from generator.storage import (
     save_project_chapter,
     update_project,
 )
+from generator.story_memory import build_story_memory_prompt
 
 st.set_page_config(page_title="AI Novel Studio", page_icon="📚", layout="wide")
 st.title("📚 AI Novel Studio")
@@ -110,28 +111,16 @@ with tab_memory:
     st.write("长篇记忆用于跨章节追踪剧情摘要、人物状态与关系、不可违反的世界规则，以及尚未回收的伏笔。内容会随项目保存，也可以手动修改。")
     memory_key = f"story_memory_{project_id}"
     if st.button("🧠 根据已写章节整理 / 更新记忆", disabled=not chapters):
-        source_chapters = "\n\n".join(
-            f"第{item['chapter_number']}章：\n{item['content'][:5000]}"
-            for item in chapters[-12:]
+        memory_prompt = build_story_memory_prompt(
+            title=title,
+            genre=genre,
+            premise=premise,
+            world_setting=world_setting,
+            characters=characters,
+            outline=outline,
+            existing_memory=settings.get("story_memory", ""),
+            chapters=chapters,
         )
-        memory_prompt = f"""请为长篇小说《{title}》更新一份可供后续章节使用的连续性记忆。
-题材：{genre}
-核心创意：{premise}
-世界观：{world_setting}
-人物设定：{characters}
-故事大纲：{outline}
-已有记忆（如有，请在保留仍有效信息的基础上更新）：
-{settings.get("story_memory", "")}
-最近章节正文（最多提供最近12章）：
-{source_chapters}
-
-请用中文按以下标题输出，明确区分已发生事实与推测，不要擅自添加原文没有的事实：
-## 当前剧情摘要
-## 人物状态与关系变化
-## 已确认的世界规则与重要设定
-## 尚未解决的冲突与伏笔
-## 下一阶段需要保持的连续性
-内容务必具体、简洁、可直接用于后续章节创作。"""
         try:
             with st.spinner("正在梳理人物、剧情和伏笔……"):
                 updated_memory = generate_text(
