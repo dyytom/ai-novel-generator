@@ -81,22 +81,6 @@ with tab_world:
     world_setting = st.text_area("世界观设定", value=settings["world_setting"], height=180, key=f"world_{project_id}")
     characters = st.text_area("主要人物卡", value=settings["characters"], height=220, key=f"characters_{project_id}")
 with tab_outline:
-    outline = st.text_area("故事大纲（可手动编辑）", value=settings["outline"], height=350, key=f"outline_{project_id}")
-
-current_settings = {
-    "genre": genre,
-    "premise": premise,
-    "keywords": keywords,
-    "world_setting": world_setting,
-    "characters": characters,
-    "outline": outline,
-}
-try:
-    update_project(int(project_id), title, current_settings)
-except ValueError as exc:
-    st.error(str(exc))
-
-with tab_outline:
     if st.button("✨ AI 生成故事大纲", type="primary"):
         prompt = f"""为《{title}》设计可持续连载的详细故事大纲。
 题材：{genre}
@@ -112,11 +96,28 @@ with tab_outline:
                     system_prompt="你是资深类型小说策划编辑，擅长构建逻辑严密、具有商业可读性的长篇故事。",
                 )
             st.session_state[f"outline_{project_id}"] = generated_outline
-            update_project(int(project_id), title, {**current_settings, "outline": generated_outline})
-            st.success("大纲已生成并保存，请检查上方大纲编辑框。")
-            st.rerun()
+            update_project(int(project_id), title, {
+                "genre": genre, "premise": premise, "keywords": keywords,
+                "world_setting": world_setting, "characters": characters,
+                "outline": generated_outline,
+            })
+            st.success("大纲已生成并保存。")
         except ModelAPIError as exc:
             st.error(str(exc))
+    outline = st.text_area("故事大纲（可手动编辑）", value=settings["outline"], height=350, key=f"outline_{project_id}")
+
+current_settings = {
+    "genre": genre,
+    "premise": premise,
+    "keywords": keywords,
+    "world_setting": world_setting,
+    "characters": characters,
+    "outline": outline,
+}
+try:
+    update_project(int(project_id), title, current_settings)
+except ValueError as exc:
+    st.error(str(exc))
 
 with tab_write:
     st.write("章节和项目设定会保存到本地 SQLite 数据库；重新打开应用后仍可继续。")
