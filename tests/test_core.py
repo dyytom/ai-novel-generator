@@ -9,6 +9,7 @@ from generator.model_api import ModelAPIError, _get_config, generate_text
 from generator.storage import (
     create_project, delete_project, get_project, list_chapters, save_project_chapter, update_project,
 )
+from generator.story_memory import build_story_memory_prompt
 
 
 class ChapterMakerTests(unittest.TestCase):
@@ -27,6 +28,38 @@ class ChapterMakerTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory:
             with self.assertRaises(ValueError):
                 save_chapter("  ", 1, output_dir=directory)
+
+
+class StoryMemoryTests(unittest.TestCase):
+    def test_memory_prompt_keeps_latest_twelve_chapters_and_existing_memory(self):
+        chapters = [
+            {"chapter_number": number, "content": f"第{number}章的剧情"}
+            for number in range(1, 15)
+        ]
+        prompt = build_story_memory_prompt(
+            title="雾城档案",
+            genre="悬疑",
+            premise="寻找失踪者",
+            world_setting="雾城",
+            characters="林岚：调查员",
+            outline="揭开真相",
+            existing_memory="林岚已找到旧车票。",
+            chapters=chapters,
+        )
+        self.assertIn("林岚已找到旧车票。", prompt)
+        self.assertIn("第14章的剧情", prompt)
+        self.assertIn("第3章的剧情", prompt)
+        self.assertNotIn("第2章的剧情", prompt)
+
+    def test_long_chapter_excerpt_preserves_opening_and_ending(self):
+        content = "开头线索。" + ("中间内容。" * 1500) + "结尾发现关键证据。"
+        prompt = build_story_memory_prompt(
+            title="测试", genre="", premise="", world_setting="", characters="",
+            outline="", existing_memory="", chapters=[{"chapter_number": 1, "content": content}],
+        )
+        self.assertIn("开头线索。", prompt)
+        self.assertIn("结尾发现关键证据。", prompt)
+        self.assertIn("中间内容省略", prompt)
 
 
 class StorageTests(unittest.TestCase):
