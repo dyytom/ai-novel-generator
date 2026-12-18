@@ -108,13 +108,16 @@ def persist_chapter_analysis(project_id: int, chapter_number: int,
                 project_id, item["character_a"], item["character_b"], item["relationship_type"],
                 item.get("affinity_status", ""), item.get("faction_status", ""),
                 chapter_number, item.get("notes", ""), db_path)
+    from generator.storage import list_world_rules
+    known_rules = {row["rule_text"] for row in list_world_rules(project_id, db_path)}
     for item in analysis.get("world_rules", []):
         rule = item.get("rule_text", "").strip()
-        if rule:
+        if rule and rule not in known_rules:
             create_world_rule(project_id, rule, item.get("category", "硬设定"), True, 0, db_path)
+            known_rules.add(rule)
     for item in analysis.get("foreshadowing_added", []):
         text = item.get("content", "").strip()
-        if text:
+        if text and not any(row["content"] == text for row in list_foreshadowing(project_id, db_path)):
             create_foreshadowing(project_id, text, chapter_number, db_path)
     open_items = list_foreshadowing(project_id, db_path, open_only=True)
     for resolved in analysis.get("foreshadowing_resolved", []):
@@ -157,8 +160,11 @@ def build_next_chapter_context(project_id: int, previous_chapter_content: str = 
     return f"""【世界观硬规则（必须遵守）】
 {rule_text}
 
-【人物关系与当前状态】
+【人物关系】
 {relation_text}
+
+【人物状态（按最近章节更新）】
+{state_text}
 
 【尚未回收的伏笔】
 {clue_text}
