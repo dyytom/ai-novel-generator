@@ -8,8 +8,12 @@ from generator.chapter_maker import merge_chapters, save_chapter
 from generator.model_api import ModelAPIError, _get_config, generate_text
 from generator.storage import (
     create_project, delete_project, get_project, list_chapters, save_project_chapter, update_project,
+    upsert_character_relationship, list_character_relationships, add_foreshadowing,
+    list_foreshadowing, update_foreshadowing, save_world_rule, list_world_rules,
+    save_chapter_summary, list_chapter_summaries,
 )
 from generator.story_memory import build_story_memory_prompt
+from generator.long_memory import build_next_chapter_context, parse_extraction, persist_chapter_analysis
 
 
 class ChapterMakerTests(unittest.TestCase):
