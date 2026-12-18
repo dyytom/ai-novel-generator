@@ -16,15 +16,15 @@ def _chapter_excerpt(content: str, limit: int = MAX_CHAPTER_CHARS) -> str:
         return content
     tail_size = min(1200, limit // 4)
     head_size = limit - tail_size
-    return content[:head_size] + "\\n……（中间内容省略）……\\n" + content[-tail_size:]
+    return content[:head_size] + "\n……（中间内容省略）……\n" + content[-tail_size:]
 
 
 def build_story_memory_prompt(*, title: str, genre: str, premise: str, world_setting: str,
                                characters: str, outline: str, existing_memory: str,
                                chapters: Sequence[dict[str, Any]]) -> str:
     recent_chapters = chapters[-MAX_MEMORY_CHAPTERS:]
-    source = "\\n\\n".join(
-        f"第{item['chapter_number']}章：\\n{_chapter_excerpt(item['content'])}"
+    source = "\n\n".join(
+        f"第{item['chapter_number']}章：\n{_chapter_excerpt(item['content'])}"
         for item in recent_chapters
     )
     return f"""请为长篇小说《{title}》更新一份可供后续章节使用的连续性记忆。
@@ -67,7 +67,7 @@ def build_chapter_analysis_prompt(chapter_number: int, content: str) -> str:
 def parse_chapter_analysis(raw: str) -> dict[str, Any]:
     """Parse and validate model-produced JSON, tolerating a fenced JSON response."""
     text = raw.strip()
-    match = re.search(r"```(?:json)?\\s*(.*?)\\s*```", text, re.S | re.I)
+    match = re.search(r"```(?:json)?\s*(.*?)\s*```", text, re.S | re.I)
     if match:
         text = match.group(1)
     start, end = text.find("{"), text.rfind("}")
@@ -138,19 +138,19 @@ def build_next_chapter_context(project_id: int, previous_chapter_content: str = 
     relationships = list_character_relationships(project_id, db_path)
     clues = list_foreshadowing(project_id, db_path, open_only=True)
     summaries = list_chapter_summaries(project_id, db_path, limit=5)
-    rule_text = "\\n".join(
+    rule_text = "\n".join(
         f"- [{r['category']}] {r['rule_text']}" for r in rules if r["is_locked"]
     ) or "（暂无已锁定规则）"
-    relation_text = "\\n".join(
+    relation_text = "\n".join(
         f"- {r['character_a']} ↔ {r['character_b']}：{r['relationship_type']}；"
         f"态度：{r['affinity_status'] or '未记录'}；阵营：{r['faction_status'] or '未记录'}；"
         f"最近变化：第{r['last_changed_chapter']}章"
         for r in relationships
     ) or "（暂无关系记录）"
-    clue_text = "\\n".join(
+    clue_text = "\n".join(
         f"- {r['content']}（埋设于第{r['planted_chapter']}章）" for r in clues
     ) or "（暂无未回收伏笔）"
-    summary_text = "\\n".join(
+    summary_text = "\n".join(
         f"- 第{r['chapter_number']}章：{r['summary']}" for r in summaries
     ) or "（暂无章节摘要）"
     ending = previous_chapter_content.strip()[-1800:] if previous_chapter_content else "这是故事开端。"
