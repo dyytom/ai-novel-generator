@@ -43,6 +43,19 @@ class StorageTests(unittest.TestCase):
             self.assertEqual(chapters[0]["content"], "第一章正文")
             self.assertEqual(get_project(project_id, db)["settings"]["premise"], "一段测试故事")
 
+    def test_story_memory_persists_and_defaults_for_existing_projects(self):
+        with tempfile.TemporaryDirectory() as directory:
+            db = os.path.join(directory, "test.sqlite3")
+            project_id = create_project("记忆测试", db)
+            project = get_project(project_id, db)
+            self.assertEqual(project["settings"]["story_memory"], "")
+            settings = {**project["settings"], "story_memory": "主角已发现第一条线索。"}
+            update_project(project_id, "记忆测试", settings, db)
+            self.assertEqual(
+                get_project(project_id, db)["settings"]["story_memory"],
+                "主角已发现第一条线索。",
+            )
+
     def test_reject_invalid_project_and_chapter(self):
         with tempfile.TemporaryDirectory() as directory:
             db = os.path.join(directory, "test.sqlite3")
