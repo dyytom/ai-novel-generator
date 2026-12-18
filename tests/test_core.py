@@ -7,7 +7,7 @@ from unittest.mock import Mock, patch
 from generator.chapter_maker import merge_chapters, save_chapter
 from generator.model_api import ModelAPIError, _get_config, generate_text
 from generator.storage import (
-    create_project, get_project, list_chapters, save_project_chapter, update_project,
+    create_project, delete_project, get_project, list_chapters, save_project_chapter, update_project,
 )
 
 
@@ -51,6 +51,25 @@ class StorageTests(unittest.TestCase):
             project_id = create_project("测试", db)
             with self.assertRaises(ValueError):
                 save_project_chapter(project_id, 0, "正文", db)
+
+    def test_saving_same_chapter_updates_existing_content(self):
+        with tempfile.TemporaryDirectory() as directory:
+            db = os.path.join(directory, "test.sqlite3")
+            project_id = create_project("测试小说", db)
+            save_project_chapter(project_id, 1, "初稿", db)
+            save_project_chapter(project_id, 1, "修订稿", db)
+            chapters = list_chapters(project_id, db)
+            self.assertEqual(len(chapters), 1)
+            self.assertEqual(chapters[0]["content"], "修订稿")
+
+    def test_deleting_project_also_deletes_its_chapters(self):
+        with tempfile.TemporaryDirectory() as directory:
+            db = os.path.join(directory, "test.sqlite3")
+            project_id = create_project("待删除小说", db)
+            save_project_chapter(project_id, 1, "章节正文", db)
+            delete_project(project_id, db)
+            self.assertIsNone(get_project(project_id, db))
+            self.assertEqual(list_chapters(project_id, db), [])
 
 
 class ModelApiTests(unittest.TestCase):
