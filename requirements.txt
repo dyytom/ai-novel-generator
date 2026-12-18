@@ -1,2 +1,2 @@
-# 需要的依赖包
-requests
+requests>=2.31.0
+pytest>=8.0.0

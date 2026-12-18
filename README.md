@@ -1,135 +1,103 @@
-# 📚 AI Novel Generator | AI小说自动生成器
+# AI Novel Generator · AI 长篇小说创作工坊
 
-[![license](https://img.shields.io/github/license/dyytom/ai-novel-generator)](LICENSE)
-[![stars](https://img.shields.io/github/stars/dyytom/ai-novel-generator?style=social)](https://github.com/dyytom/ai-novel-generator/stargazers)
-[![issues](https://img.shields.io/github/issues/dyytom/ai-novel-generator)](https://github.com/dyytom/ai-novel-generator/issues)
-[![python](https://img.shields.io/badge/python-3.8%2B-blue)](https://www.python.org/)
+[![License: MIT](https://img.shields.io/github/license/dyytom/ai-novel-generator)](LICENSE)
+[![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-blue)](https://www.python.org/)
+[![CI](https://github.com/dyytom/ai-novel-generator/actions/workflows/ci.yml/badge.svg)](https://github.com/dyytom/ai-novel-generator/actions/workflows/ci.yml)
 
----
+一款**开箱即用、零重型框架依赖**的本地 AI 长篇小说生成工具（支持 **Web 可视化工作台** 与 **CLI 命令行**）。通过 **Story Bible（世界观与人设圣经）→ 分章大纲 → 正文生成 → 滚动摘要与人物状态追踪** 四阶段流水线，解决长篇写作常见的“写到后面忘记前面设定、人物状态漂移、断网重来”等痛点。
 
-## 🌟 项目简介 | Introduction
+> **English Summary:** A lightweight, zero-framework local AI long-form novel studio (Web UI + CLI) with a 4-stage continuity engine (Story Bible → Chapter Outline → Chapter Generation → Rolling Summary & Character State Tracking), supporting any OpenAI-compatible LLM (DeepSeek, SiliconFlow, Qwen, Gemini, OpenAI, local Ollama) plus an offline Demo Mode for instant testing.
 
-AI Novel Generator 是一个开源的自动小说生成工具，支持接入本地/免费/开源大模型（如 Deepseek、Gemini、ChatGLM 等），面向网络小说、高产写作、AI辅助创作等应用场景。
+## 核心特性
 
----
+- **本地 Web 可视化工作台（免安装 Node/Flask）**：基于 Python 标准库启动，内置多项目管理、Story Bible 编辑、分章大纲、正文精修、实时进度条、模型连通性测试与一键导出。
+- **四阶段连贯记忆引擎**：每生成一章正文，自动提炼剧情摘要并更新人物动态状态；撰写下一章时自动注入“世界观 + 最新人物状态 + 最近 5 章摘要 + 上一章结尾 600 字”，大幅降低人设崩塌。
+- **断点续写 & 单章导演重写**：所有章节与设定持久化为本地 JSON 与独立 `.txt` 文件；中途中断可无缝续跑，也可对任意单章附加导演指令重新生成。
+- **统一 OpenAI 兼容多模型接入**：内置 7 组服务商预设（**离线演示模式 / DeepSeek / 硅基流动 SiliconFlow / 通义千问 / Google Gemini / OpenAI / 本地 Ollama**），内置指数退避重试与 Token 消耗统计。
+- **一键导出**：支持合并导出为整本 `.txt` 或带设定的 `.md` Markdown 文件。
 
-## 🚀 项目亮点 | Features
+## 快速开始
 
-- 支持2-3关键词+类型，1秒自动生成5-10章节
-- 本地目录输出，自动合并章节TXT
-- 框架开放，自由对接你喜欢的大语言模型
-- 命令行界面，无需API key，开箱即用
-- 完善注释及中英文文档，适合二次开发/学习
+### 1. 安装依赖
 
----
-
-## 📦 目录结构 | Directory
-
+```bash
+git clone https://github.com/dyytom/ai-novel-generator.git
+cd ai-novel-generator
+pip install -r requirements.txt
 ```
+
+### 2. 启动本地 Web 工作台（推荐）
+
+- **Windows 用户**：直接双击根目录的 **`启动网页版_Windows.bat`**，会自动检查依赖并打开浏览器。
+- **命令行启动（Windows / macOS / Linux）**：
+
+```bash
+python web_app.py
+# 或
+python main.py --web
+```
+
+浏览器将自动打开 `http://127.0.0.1:8765`。默认启用 **离线演示模式（demo-mock-v1）**，无需 API Key 即可立刻新建项目并完整跑通四阶段流程；在右上角 **「模型配置」** 中切换为 DeepSeek / SiliconFlow / Ollama 等并点击 **「测试连通性」** 即可接入真实大模型。
+
+### 3. 命令行模式（CLI）
+
+```bash
+# 离线演示模式快速体验（免 API Key）
+python main.py --demo --title 雾海钟楼 --genre 悬疑奇幻 --keywords 怀表,时间回溯,钟楼 --chapters 3
+
+# 交互式向导
+python main.py
+
+# 测试当前 API 连通性
+python main.py --test-api
+```
+
+> 旧版数据说明：升级不会删除 novels/ 中已有的旧版章节文件；v1.0.0 的项目列表读取带有 project.json 的项目目录，因此旧版散落的章节文件不会自动显示为项目。请先自行备份旧版 novels/ 内容。
+
+## 模型配置方式
+
+支持以下两种配置方式（环境变量优先级高于 `config.json`）：
+
+1. **Web 工作台可视化配置**：点击右上角「模型配置」，自动保存到本地 `config.json`（已被 `.gitignore` 忽略，不会泄露密钥）。
+2. **`.env` 环境变量**：复制 `.env.example` 为 `.env` 并填入：
+
+```env
+LLM_PROVIDER=deepseek
+LLM_API_KEY=sk-your-key
+LLM_BASE_URL=https://api.deepseek.com/v1
+LLM_MODEL=deepseek-chat
+```
+
+> 安全提示：Web 工作台默认只监听 127.0.0.1（仅本机访问）。服务没有用户登录或访问控制；不要在不可信网络中使用 --host 0.0.0.0 暴露服务，因为本机项目内容和模型配置接口可能被其他设备访问。真实 API Key 只保存在本地 config.json 或 .env，请勿提交到 Git。
+
+## 项目结构
+
+```text
 ai-novel-generator/
-├── main.py                 # 命令行入口
 ├── generator/
-│   ├── model_api.py        # 模型调用统一入口
-│   └── chapter_maker.py    # 章节生成与合并工具
-├── novels/                 # 小说输出文件夹
-├── requirements.txt        # 依赖包
-└── README.md
+│   ├── config.py          # 统一模型配置、7大服务商预设与 .env/config.json 加载
+│   ├── model_api.py       # OpenAI 兼容客户端、指数退避重试、Token 统计与离线演示引擎
+│   ├── memory_store.py    # 项目持久化、JSON 容错解析、滚动上下文拼接与 TXT/MD 导出
+│   └── chapter_maker.py   # 四阶段写作流水线（Story Bible -> Outline -> Chapter -> Summary）
+├── web/
+│   └── index.html         # 零外部 CDN 依赖的现代单页创作工作台
+├── web_app.py             # Python 标准库多线程 Web 服务器与 REST API
+├── main.py                # CLI 命令行入口
+├── 启动网页版_Windows.bat  # Windows 一键启动脚本
+├── tests/                 # 自动化单元测试与真实 HTTP 接口集成测试
+└── .github/workflows/     # GitHub Actions 自动化 CI
 ```
 
----
+## 运行测试
 
-## 🔥 效果演示 | Demo
-
-<details>
-<summary>点击打开输出示例</summary>
-
+```bash
+pytest -v
 ```
-请输入2-3个关键词：
-> 悬疑 青春 校园
-请选择小说类型（留空随机）：
-> 校园
-本次将生成 8 章
 
-（章节内容自动生成，并保存在 novels/ 文件夹）
-```
-</details>
+## 参与贡献
 
----
+欢迎提交 Issue 或 Pull Request！详见 [CONTRIBUTING.md](CONTRIBUTING.md)。
 
-## 🛠️ 快速开始 | Quick Start
+## 开源协议
 
-1. 克隆项目 & 安装依赖
-
-    ```bash
-    git clone https://github.com/dyytom/ai-novel-generator.git
-    cd ai-novel-generator
-    pip install -r requirements.txt
-    ```
-
-2. 运行主程序
-
-    ```bash
-    python main.py
-    ```
-
-3. 根据提示输入关键词和类型，即可在`novels/`目录看到每章和合并后的TXT文件
-
----
-
-## 🤖 模型接入方式 | How to Plug Your Model
-
-1. 打开 `generator/model_api.py`
-
-   - 你可自由替换 `generate_chapter` 函数逻辑为任意本地 / 第三方云大模型接口
-   - 示例（以本地 http 服务为例）：
-
-    ```python
-    import requests
-
-    def generate_chapter(prompt, index):
-        r = requests.post('http://localhost:8000/generate', json={'prompt': prompt})
-        return r.json()['text']
-    ```
-
-2. 集成 Huggingface、ChatGLM、qwen、deepseek、Gemini、Moonshot、阿里千问等都非常方便！
-
----
-
-## 🧩 常见问题 FAQ
-
-- **如何保证安全？**
-    - 本项目无任何内嵌 API key/密码
-    - 仅本地写文件、零安全风险
-    - 开源协议 MIT
-
-- **可以自己二次开发吗？**
-    - 代码结构极简清晰，适合魔改或当写小说骨架
-
-- **如何云部署？**
-    - 项目不需要远程依赖，可随时在本地/服务器上运行
-
----
-
-## 🤝 开源贡献 | Contributing
-
-- 欢迎提交 PR 或 Issue 改进项目
-- 如需贡献大模型适配/演示，可补充`model_api.py`用法
-- 建议附加测试代码和中英文注释
-
----
-
-## 📮 联系交流
-
-- **Issues** 欢迎直接提交
-- 邮箱联系：3974394625@qq.com
-- 也可在 Discussions 区参与交流
-
----
-
-## 📝 License
-
-MIT License，完全开源自由使用！
-
----小白第一个公开项目欢迎提意见修改
-
-> 如果你喜欢这个项目，欢迎 Star & Fork，让更多人看到你的作品！
+本项目基于 [MIT License](https://www.google.com/search?q=LICENSE) 开源。
