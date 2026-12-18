@@ -14,8 +14,12 @@ from generator.storage import (
     list_projects,
     save_project_chapter,
     update_project,
+    list_character_relationships, upsert_character_relationship, delete_character_relationship,
+    list_world_rules, create_world_rule, update_world_rule, delete_world_rule,
+    list_foreshadowing, create_foreshadowing, update_foreshadowing, delete_foreshadowing,
 )
-from generator.story_memory import build_story_memory_prompt
+from generator.story_memory import (build_story_memory_prompt, build_next_chapter_context,
+                                    extract_chapter_analysis, persist_chapter_analysis)
 
 st.set_page_config(page_title="AI Novel Studio", page_icon="📚", layout="wide")
 st.title("📚 AI Novel Studio")
@@ -73,7 +77,7 @@ st.caption(f'当前项目：{project["title"]} · 已保存 {len(chapters)} 章'
 title = st.text_input("小说名称", value=project["title"], key=f"title_{project_id}")
 count = st.number_input("本次生成章节数", min_value=1, max_value=20, value=3, key=f"count_{project_id}")
 
-tab_idea, tab_world, tab_outline, tab_memory, tab_write = st.tabs(["灵感设定", "世界观与人物", "故事大纲", "长篇记忆", "章节创作"])
+tab_idea, tab_world, tab_outline, tab_memory, tab_memory_db, tab_write = st.tabs(["灵感设定", "世界观与人物", "故事大纲", "长篇记忆", "记忆库管理", "章节创作"])
 with tab_idea:
     genre = st.text_input("小说题材", value=settings["genre"], key=f"genre_{project_id}")
     premise = st.text_area("核心创意 / 一句话梗概", value=settings["premise"], height=110, key=f"premise_{project_id}")
@@ -139,6 +143,114 @@ with tab_memory:
         placeholder="尚未建立记忆。生成若干章节后，点击上方按钮整理；也可以直接填写。",
     )
 
+
+with tab_memory_db:
+    st.subheader("人物关系")
+    st.caption("关系按项目隔离；相同人物组合再次保存时会更新现有关系。")
+    with st.form(f"add_relationship_{project_id}"):
+        c1, c2, c3 = st.columns(3)
+        person_a = c1.text_input("人物 A")
+        person_b = c2.text_input("人物 B")
+        rel_type = c3.text_input("关系类型", placeholder="盟友 / 敌对 / 师徒")
+        c4, c5, c6 = st.columns(3)
+        affinity = c4.text_input("好感 / 态度")
+        faction = c5.text_input("阵营状态")
+        changed_chapter = c6.number_input("最近变更章节", min_value=0, value=0)
+        rel_notes = st.text_input("关系变化说明")
+        if st.form_submit_button("新增 / 更新关系"):
+            try:
+                upsert_character_relationship(int(project_id), person_a, person_b, rel_type,
+                                              affinity, faction, int(changed_chapter), rel_notes)
+                st.success("人物关系已保存。")
+                st.rerun()
+            except ValueError as exc:
+                st.error(str(exc))
+    for rel in list_character_relationships(int(project_id)):
+        with st.expander(f"{rel['character_a']} ↔ {rel['character_b']} · {rel['relationship_type']}"):
+            with st.form(f"edit_rel_{rel['id']}"):
+                a = st.text_input("人物 A", rel["character_a"])
+                b = st.text_input("人物 B", rel["character_b"])
+                typ = st.text_input("关系类型", rel["relationship_type"])
+                aff = st.text_input("好感 / 态度", rel["affinity_status"])
+                fac = st.text_input("阵营状态", rel["faction_status"])
+                ch = st.number_input("最近变更章节", min_value=0, value=int(rel["last_changed_chapter"]))
+                notes = st.text_input("说明", rel["notes"])
+                x, y = st.columns(2)
+                save = x.form_submit_button("保存修改")
+                remove = y.form_submit_button("删除关系")
+                if save:
+                    try:
+                        delete_character_relationship(rel["id"])
+                        upsert_character_relationship(int(project_id), a, b, typ, aff, fac, int(ch), notes)
+                        st.success("关系已更新。")
+                        st.rerun()
+                    except ValueError as exc:
+                        st.error(str(exc))
+                if remove:
+                    delete_character_relationship(rel["id"])
+                    st.rerun()
+
+    st.divider()
+    st.subheader("世界观硬规则")
+    with st.form(f"add_rule_{project_id}"):
+        rule_text = st.text_area("规则内容")
+        rule_category = st.text_input("规则分类", value="硬设定")
+        rule_locked = st.checkbox("锁定规则（生成章节时强制注入）", value=True)
+        rule_priority = st.number_input("优先级", min_value=0, max_value=100, value=0)
+        if st.form_submit_button("添加规则"):
+            try:
+                create_world_rule(int(project_id), rule_text, rule_category, rule_locked, int(rule_priority))
+                st.rerun()
+            except ValueError as exc:
+                st.error(str(exc))
+    for rule in list_world_rules(int(project_id)):
+        with st.expander(f"[{'锁定' if rule['is_locked'] else '普通'}] {rule['rule_text'][:70]}"):
+            with st.form(f"edit_rule_{rule['id']}"):
+                rt = st.text_area("规则内容", rule["rule_text"])
+                rc = st.text_input("分类", rule["category"])
+                rl = st.checkbox("锁定规则", value=bool(rule["is_locked"]))
+                rp = st.number_input("优先级", min_value=0, max_value=100, value=int(rule["priority"]))
+                x, y = st.columns(2)
+                if x.form_submit_button("保存规则"):
+                    update_world_rule(rule["id"], rt, rc, rl, int(rp))
+                    st.rerun()
+                if y.form_submit_button("删除规则"):
+                    delete_world_rule(rule["id"])
+                    st.rerun()
+
+    st.divider()
+    st.subheader("伏笔追踪")
+    with st.form(f"add_clue_{project_id}"):
+        clue_content = st.text_area("伏笔内容")
+        planted = st.number_input("埋设章节", min_value=1, value=max(1, len(chapters)))
+        if st.form_submit_button("新增伏笔"):
+            try:
+                create_foreshadowing(int(project_id), clue_content, int(planted))
+                st.rerun()
+            except ValueError as exc:
+                st.error(str(exc))
+    for clue in list_foreshadowing(int(project_id)):
+        state_label = "待回收" if clue["status"] == "open" else f"已回收（第{clue['resolved_chapter']}章）"
+        with st.expander(f"{state_label} · {clue['content'][:70]}"):
+            with st.form(f"edit_clue_{clue['id']}"):
+                cc = st.text_area("伏笔内容", clue["content"])
+                cs = st.selectbox("状态", ["open", "resolved"],
+                                  index=0 if clue["status"] == "open" else 1)
+                resolved_num = st.number_input("回收章节（open 状态可留 0）", min_value=0,
+                                               value=int(clue["resolved_chapter"] or 0))
+                x, y = st.columns(2)
+                if x.form_submit_button("保存伏笔"):
+                    try:
+                        update_foreshadowing(clue["id"], cc, cs,
+                                             int(resolved_num) if cs == "resolved" else None)
+                        st.rerun()
+                    except ValueError as exc:
+                        st.error(str(exc))
+                if y.form_submit_button("删除伏笔"):
+                    delete_foreshadowing(clue["id"])
+                    st.rerun()
+
+
 current_settings = {
     "genre": genre,
     "premise": premise,
@@ -178,6 +290,8 @@ with tab_write:
             for offset in range(int(count)):
                 chapter_number = start_number + offset
                 prompt = f"""{context}
+结构化长篇记忆（世界规则、人物关系、未回收伏笔、最近五章摘要）：
+{build_next_chapter_context(int(project_id), last_content)}
 上一章结尾参考：
 {last_content[-2200:] if last_content else "这是故事开端。"}
 长篇记忆：
@@ -191,6 +305,11 @@ with tab_write:
                     )
                     save_project_chapter(int(project_id), chapter_number, content)
                     save_chapter(content, chapter_number, output_dir=f"novels/project_{project_id}")
+                    try:
+                        analysis = extract_chapter_analysis(chapter_number, content, generate_text)
+                        persist_chapter_analysis(int(project_id), chapter_number, analysis)
+                    except Exception as memory_error:
+                        status.warning(f"第 {chapter_number} 章正文已保存，但自动记忆提取失败，可稍后重试：{memory_error}")
                     last_content = content
                     completed += 1
                     progress.progress(completed / int(count))
