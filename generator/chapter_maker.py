@@ -218,42 +218,58 @@ class NovelPipeline:
         return data
 
 
-def save_chapter(content: str, index: int) -> Path:
-    """Backward-compatible v0.1 helper: save one chapter under the novels directory."""
-    output_dir = Path("novels")
-    output_dir.mkdir(parents=True, exist_ok=True)
-    chapter_file = output_dir / f"chapter_{index:02d}.md"
-    chapter_file.write_text(content, encoding="utf-8")
+def save_chapter(content: str, index: int, *, output_dir: str = "novels") -> Path:
+    """Save one chapter as UTF-8 Markdown and return its path."""
+    if index < 1:
+        raise ValueError("章节编号必须大于 0。")
+    if not content or not content.strip():
+        raise ValueError("章节内容不能为空。")
+
+    directory = Path(output_dir)
+    directory.mkdir(parents=True, exist_ok=True)
+    chapter_file = directory / f"chapter_{index:02d}.md"
+    chapter_file.write_text(content.strip(), encoding="utf-8")
     return chapter_file
 
 
-def merge_chapters(total: int) -> None:
-    """Backward-compatible v0.1 helper: merge chapter Markdown files in groups of ten."""
-    output_dir = Path("novels")
-    output_dir.mkdir(parents=True, exist_ok=True)
-    for group in range(1, (total // 10) + 2):
-        start = (group - 1) * 10 + 1
-        end = min(group * 10, total)
-        chapter_files = [
-            output_dir / f"chapter_{index:02d}.md"
-            for index in range(start, end + 1)
-            if (output_dir / f"chapter_{index:02d}.md").is_file()
-        ]
-        if chapter_files:
-            merged_file = output_dir / f"{group * 10}_chapters.txt"
-            with merged_file.open("w", encoding="utf-8") as merged:
-                for chapter_file in chapter_files:
-                    merged.write(chapter_file.read_text(encoding="utf-8") + "\n---\n")
+def merge_chapters(total: int, *, output_dir: str = "novels") -> list[Path]:
+    """Create a complete TXT and grouped chapter exports from saved Markdown chapters."""
+    if total < 1:
+        raise ValueError("章节总数必须大于 0。")
 
-    if total >= 100:
-        chapter_files = [
-            output_dir / f"chapter_{index:02d}.md"
-            for index in range(1, 101)
-            if (output_dir / f"chapter_{index:02d}.md").is_file()
-        ]
-        with (output_dir / "100_chapters.txt").open("w", encoding="utf-8") as merged:
-            for chapter_file in chapter_files:
-                merged.write(chapter_file.read_text(encoding="utf-8") + "\n---\n")
+    directory = Path(output_dir)
+    directory.mkdir(parents=True, exist_ok=True)
+    chapters = []
+    for index in range(1, total + 1):
+        chapter_file = directory / f"chapter_{index:02d}.md"
+        if chapter_file.is_file():
+            chapters.append((index, chapter_file.read_text(encoding="utf-8").strip()))
+    if not chapters:
+        return []
+
+    outputs = []
+    complete_text = "\n\n---\n\n".join(
+        f"# 第{index}章\n\n{content}" for index, content in chapters
+    ) + "\n"
+    complete_file = directory / "novel_complete.txt"
+    complete_file.write_text(complete_text, encoding="utf-8")
+    outputs.append(complete_file)
+
+    for start in range(1, total + 1, 10):
+        group = [(index, content) for index, content in chapters if start <= index < start + 10]
+        if not group:
+            continue
+        volume_text = "\n\n---\n\n".join(
+            f"# 第{index}章\n\n{content}" for index, content in group
+        ) + "\n"
+        volume_file = directory / f"chapters_{start:03d}_{group[-1][0]:03d}.txt"
+        volume_file.write_text(volume_text, encoding="utf-8")
+        outputs.append(volume_file)
+        if start == 1 and total <= 10:
+            legacy_volume = directory / "10_chapters.txt"
+            legacy_volume.write_text(volume_text, encoding="utf-8")
+
+    return outputs
 
 
 def save_and_merge_chapters(

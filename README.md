@@ -15,6 +15,7 @@
 - **断点续写 & 单章导演重写**：所有章节与设定持久化为本地 JSON 与独立 `.txt` 文件；中途中断可无缝续跑，也可对任意单章附加导演指令重新生成。
 - **统一 OpenAI 兼容多模型接入**：内置 7 组服务商预设（**离线演示模式 / DeepSeek / 硅基流动 SiliconFlow / 通义千问 / Google Gemini / OpenAI / 本地 Ollama**），内置指数退避重试与 Token 消耗统计。
 - **一键导出**：支持合并导出为整本 `.txt` 或带设定的 `.md` Markdown 文件。
+- **SQLite 长篇记忆**：Streamlit 工作台可管理章节摘要、人物状态与关系、锁定世界规则和未回收伏笔，并自动将近期连续性信息加入下一章提示。
 
 ## 快速开始
 
@@ -39,7 +40,17 @@ python main.py --web
 
 浏览器将自动打开 `http://127.0.0.1:8765`。默认启用 **离线演示模式（demo-mock-v1）**，无需 API Key 即可立刻新建项目并完整跑通四阶段流程；在右上角 **「模型配置」** 中切换为 DeepSeek / SiliconFlow / Ollama 等并点击 **「测试连通性」** 即可接入真实大模型。
 
-### 3. 命令行模式（CLI）
+### Streamlit 多项目工作台
+
+另一个可选工作台使用 Streamlit 和 SQLite，支持多项目、结构化长篇记忆库及章节自动保存：
+
+```bash
+streamlit run app.py
+```
+
+默认数据库位于 `data/novels.sqlite3`。章节与导出文件保存在 `novels/`，请定期备份这两个本地数据目录。
+
+### 4. 命令行模式（CLI）
 
 ```bash
 # 离线演示模式快速体验（免 API Key）
@@ -56,7 +67,7 @@ python main.py --test-api
 
 ## 模型配置方式
 
-支持以下两种配置方式（环境变量优先级高于 `config.json`）：
+本地 Web 工作台和 CLI 支持以下两种配置方式（环境变量优先级高于 `config.json`）：
 
 1. **Web 工作台可视化配置**：点击右上角「模型配置」，自动保存到本地 `config.json`（已被 `.gitignore` 忽略，不会泄露密钥）。
 2. **`.env` 环境变量**：复制 `.env.example` 为 `.env` 并填入：
@@ -66,6 +77,17 @@ LLM_PROVIDER=deepseek
 LLM_API_KEY=sk-your-key
 LLM_BASE_URL=https://api.deepseek.com/v1
 LLM_MODEL=deepseek-chat
+```
+
+Streamlit 工作台使用 `NOVEL_*` 环境变量；`.env.example` 同时列出两套配置：
+
+```env
+NOVEL_API_KEY=
+NOVEL_BASE_URL=https://api.deepseek.com/v1
+NOVEL_MODEL=deepseek-chat
+NOVEL_TIMEOUT=120
+NOVEL_OUTPUT_DIR=novels
+# NOVEL_DB_PATH=data/novels.sqlite3
 ```
 
 > 安全提示：Web 工作台默认只监听 127.0.0.1（仅本机访问）。服务没有用户登录或访问控制；不要在不可信网络中使用 --host 0.0.0.0 暴露服务，因为本机项目内容和模型配置接口可能被其他设备访问。真实 API Key 只保存在本地 config.json 或 .env，请勿提交到 Git。
@@ -78,7 +100,10 @@ ai-novel-generator/
 │   ├── config.py          # 统一模型配置、7大服务商预设与 .env/config.json 加载
 │   ├── model_api.py       # OpenAI 兼容客户端、指数退避重试、Token 统计与离线演示引擎
 │   ├── memory_store.py    # 项目持久化、JSON 容错解析、滚动上下文拼接与 TXT/MD 导出
-│   └── chapter_maker.py   # 四阶段写作流水线（Story Bible -> Outline -> Chapter -> Summary）
+│   ├── chapter_maker.py   # 四阶段写作流水线（Story Bible -> Outline -> Chapter -> Summary）
+│   ├── storage.py         # SQLite 项目、章节与结构化记忆持久化
+│   └── story_memory.py    # 长篇记忆提取与下一章上下文拼装
+├── app.py                 # Streamlit 多项目工作台
 ├── web/
 │   └── index.html         # 零外部 CDN 依赖的现代单页创作工作台
 ├── web_app.py             # Python 标准库多线程 Web 服务器与 REST API
@@ -92,6 +117,7 @@ ai-novel-generator/
 
 ```bash
 pytest -v
+python -m unittest discover -s tests -v
 ```
 
 ## 参与贡献
