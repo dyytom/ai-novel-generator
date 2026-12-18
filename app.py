@@ -14,8 +14,11 @@ from generator.storage import (
     list_projects,
     save_project_chapter,
     update_project,
+    upsert_character_relationship, list_character_relationships, delete_character_relationship,
+    save_world_rule, list_world_rules, delete_world_rule,
+    add_foreshadowing, list_foreshadowing, update_foreshadowing, delete_foreshadowing,
 )
-from generator.story_memory import build_story_memory_prompt
+from generator.story_memory import build_story_memory_prompt\nfrom generator.long_memory import (\n    analysis_system_prompt, build_next_chapter_context, extraction_prompt,\n    parse_extraction, persist_chapter_analysis,\n)
 
 st.set_page_config(page_title="AI Novel Studio", page_icon="📚", layout="wide")
 st.title("📚 AI Novel Studio")
@@ -73,7 +76,7 @@ st.caption(f'当前项目：{project["title"]} · 已保存 {len(chapters)} 章'
 title = st.text_input("小说名称", value=project["title"], key=f"title_{project_id}")
 count = st.number_input("本次生成章节数", min_value=1, max_value=20, value=3, key=f"count_{project_id}")
 
-tab_idea, tab_world, tab_outline, tab_memory, tab_write = st.tabs(["灵感设定", "世界观与人物", "故事大纲", "长篇记忆", "章节创作"])
+tab_idea, tab_world, tab_outline, tab_memory, tab_structured, tab_write = st.tabs(["灵感设定", "世界观与人物", "故事大纲", "长篇记忆", "记忆数据库", "章节创作"])
 with tab_idea:
     genre = st.text_input("小说题材", value=settings["genre"], key=f"genre_{project_id}")
     premise = st.text_area("核心创意 / 一句话梗概", value=settings["premise"], height=110, key=f"premise_{project_id}")
@@ -139,7 +142,86 @@ with tab_memory:
         placeholder="尚未建立记忆。生成若干章节后，点击上方按钮整理；也可以直接填写。",
     )
 
-current_settings = {
+
+with tab_structured:
+    st.subheader("人物关系")
+    with st.form(f"relationship_add_{project_id}"):
+        ra, rb = st.columns(2)
+        rel_a = ra.text_input("人物 A")
+        rel_b = rb.text_input("人物 B")
+        rel_type = st.text_input("关系类型")
+        affinity = st.text_input("好感状态")
+        faction = st.text_input("阵营状态")
+        rel_chapter = st.number_input("最近变更章节", min_value=1, value=max(1, len(chapters)))
+        if st.form_submit_button("新增 / 更新关系"):
+            try:
+                upsert_character_relationship(int(project_id), rel_a, rel_b, rel_type, affinity, faction, int(rel_chapter))
+                st.success("人物关系已保存。")
+                st.rerun()
+            except ValueError as exc:
+                st.error(str(exc))
+    for rel in list_character_relationships(int(project_id)):
+        with st.expander(f"{rel['character_a']} ↔ {rel['character_b']} · {rel['relationship_type']}"):
+            st.write(f"好感：{rel['affinity_status']}；阵营：{rel['faction_status']}；最近变更：第{rel['last_changed_chapter']}章")
+            if st.button("删除关系", key=f"del_rel_{rel['id']}"):
+                delete_character_relationship(rel["id"])
+                st.rerun()
+
+    st.divider()
+    st.subheader("世界观硬规则 / 战力规则锁")
+    with st.form(f"rule_add_{project_id}"):
+        rule_category = st.text_input("规则分类", value="世界观")
+        rule_text = st.text_area("规则内容")
+        rule_locked = st.checkbox("锁定规则（生成时强制遵守）", value=True)
+        if st.form_submit_button("添加规则"):
+            try:
+                save_world_rule(int(project_id), rule_text, rule_category, rule_locked)
+                st.success("规则已保存。")
+                st.rerun()
+            except ValueError as exc:
+                st.error(str(exc))
+    for rule in list_world_rules(int(project_id)):
+        with st.expander(f"{'🔒' if rule['is_locked'] else '◇'} {rule['category']}：{rule['rule_text'][:50]}"):
+            edited_rule = st.text_area("规则内容", value=rule["rule_text"], key=f"rule_text_{rule['id']}")
+            edited_category = st.text_input("分类", value=rule["category"], key=f"rule_cat_{rule['id']}")
+            edited_locked = st.checkbox("锁定", value=bool(rule["is_locked"]), key=f"rule_lock_{rule['id']}")
+            col_save, col_delete = st.columns(2)
+            if col_save.button("保存规则", key=f"save_rule_{rule['id']}"):
+                save_world_rule(int(project_id), edited_rule, edited_category, edited_locked, rule["id"])
+                st.rerun()
+            if col_delete.button("删除规则", key=f"delete_rule_{rule['id']}"):
+                delete_world_rule(rule["id"])
+                st.rerun()
+
+    st.divider()
+    st.subheader("伏笔追踪")
+    with st.form(f"foreshadow_add_{project_id}"):
+        foreshadow_content = st.text_area("伏笔内容")
+        planted = st.number_input("埋设章节", min_value=1, value=max(1, len(chapters)))
+        if st.form_submit_button("新增伏笔"):
+            try:
+                add_foreshadowing(int(project_id), foreshadow_content, int(planted))
+                st.success("伏笔已记录。")
+                st.rerun()
+            except ValueError as exc:
+                st.error(str(exc))
+    for item in list_foreshadowing(int(project_id)):
+        with st.expander(f"[{item['status']}] 第{item['planted_chapter']}章：{item['content'][:70]}"):
+            st.write(item["content"])
+            new_status = st.selectbox("状态", ["open", "resolved"], index=0 if item["status"] == "open" else 1, key=f"foreshadow_status_{item['id']}")
+            resolved_at = st.number_input("回收章节（resolved 时必填）", min_value=1, value=max(1, item["resolved_chapter"] or len(chapters) or 1), key=f"foreshadow_chapter_{item['id']}")
+            col_update, col_remove = st.columns(2)
+            if col_update.button("更新状态", key=f"update_foreshadow_{item['id']}"):
+                try:
+                    update_foreshadowing(item["id"], new_status, int(resolved_at) if new_status == "resolved" else None)
+                    st.rerun()
+                except ValueError as exc:
+                    st.error(str(exc))
+            if col_remove.button("删除伏笔", key=f"delete_foreshadow_{item['id']}"):
+                delete_foreshadowing(item["id"])
+                st.rerun()
+
+\ncurrent_settings = {
     "genre": genre,
     "premise": premise,
     "keywords": keywords,
@@ -177,11 +259,9 @@ with tab_write:
             completed = 0
             for offset in range(int(count)):
                 chapter_number = start_number + offset
+                structured_context = build_next_chapter_context(int(project_id), existing)
                 prompt = f"""{context}
-上一章结尾参考：
-{last_content[-2200:] if last_content else "这是故事开端。"}
-长篇记忆：
-{story_memory}
+{structured_context}
 请创作第{chapter_number}章。正文要有具体场景、人物行动、对话和情节推进，避免重复，并在结尾留下自然的阅读钩子。"""
                 try:
                     status.info(f"正在生成第 {chapter_number} 章……")
@@ -191,6 +271,15 @@ with tab_write:
                     )
                     save_project_chapter(int(project_id), chapter_number, content)
                     save_chapter(content, chapter_number, output_dir=f"novels/project_{project_id}")
+                    existing.append({"chapter_number": chapter_number, "content": content})
+                    try:
+                        extraction = generate_text(
+                            extraction_prompt(chapter_number, content),
+                            system_prompt=analysis_system_prompt(),
+                        )
+                        persist_chapter_analysis(int(project_id), chapter_number, parse_extraction(extraction))
+                    except (ModelAPIError, ValueError) as exc:
+                        status.warning(f"第 {chapter_number} 章正文已保存，但结构化记忆提取失败：{exc}")
                     last_content = content
                     completed += 1
                     progress.progress(completed / int(count))
