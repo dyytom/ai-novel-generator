@@ -1,135 +1,104 @@
-# 📚 AI Novel Generator | AI小说自动生成器
+# AI Novel Generator | AI 小说创作平台
 
-[![license](https://img.shields.io/github/license/dyytom/ai-novel-generator)](LICENSE)
-[![stars](https://img.shields.io/github/stars/dyytom/ai-novel-generator?style=social)](https://github.com/dyytom/ai-novel-generator/stargazers)
-[![issues](https://img.shields.io/github/issues/dyytom/ai-novel-generator)](https://github.com/dyytom/ai-novel-generator/issues)
-[![python](https://img.shields.io/badge/python-3.8%2B-blue)](https://www.python.org/)
+面向中文长篇小说创作的开源 AI 工作台，支持 OpenAI 兼容模型、多个小说项目、世界观与人物设定、故事大纲、章节生成、SQLite 本地持久化和 TXT 导出。
 
----
+## 功能
 
-## 🌟 项目简介 | Introduction
+- **多模型 API**：兼容 OpenAI Chat Completions 格式；默认配置 DeepSeek，可自定义 API 地址和模型名。
+- **安全配置**：从本地 `.env` 或环境变量读取 API Key；不要提交真实密钥。
+- **多项目管理**：创建并切换不同小说项目。
+- **设定管理**：保存题材、核心创意、关键词、世界观、人物卡和故事大纲。
+- **连续创作**：将上一章结尾与长篇记忆共同注入后续章节；生成中断时保留已完成章节。
+- **长篇记忆**：可由 AI 根据最近章节整理剧情摘要、人物状态与关系、世界规则、未解冲突和伏笔；记忆可手动编辑并随项目保存。
+- **本地持久化**：SQLite 保存项目设定与章节，重启后仍可继续编辑。
+- **章节编辑与导出**：可编辑并保存章节，下载整本 TXT；同时在本地生成 Markdown 和分卷文件。
+- **自动测试**：GitHub Actions 在 push / pull request 时运行单元测试。
 
-AI Novel Generator 是一个开源的自动小说生成工具，支持接入本地/免费/开源大模型（如 Deepseek、Gemini、ChatGLM 等），面向网络小说、高产写作、AI辅助创作等应用场景。
+## 环境要求
 
----
+- Python 3.10+
+- 一个 OpenAI 兼容模型服务的 API Key
 
-## 🚀 项目亮点 | Features
+## 安装
 
-- 支持2-3关键词+类型，1秒自动生成5-10章节
-- 本地目录输出，自动合并章节TXT
-- 框架开放，自由对接你喜欢的大语言模型
-- 命令行界面，无需API key，开箱即用
-- 完善注释及中英文文档，适合二次开发/学习
-
----
-
-## 📦 目录结构 | Directory
-
-```
-ai-novel-generator/
-├── main.py                 # 命令行入口
-├── generator/
-│   ├── model_api.py        # 模型调用统一入口
-│   └── chapter_maker.py    # 章节生成与合并工具
-├── novels/                 # 小说输出文件夹
-├── requirements.txt        # 依赖包
-└── README.md
+```bash
+git clone https://github.com/dyytom/ai-novel-generator.git
+cd ai-novel-generator
+python -m venv .venv
 ```
 
----
+激活虚拟环境：
 
-## 🔥 效果演示 | Demo
+- Windows PowerShell：`.venv\\Scripts\\Activate.ps1`
+- macOS / Linux：`source .venv/bin/activate`
 
-<details>
-<summary>点击打开输出示例</summary>
+安装依赖：
 
+```bash
+pip install -r requirements.txt
 ```
-请输入2-3个关键词：
-> 悬疑 青春 校园
-请选择小说类型（留空随机）：
-> 校园
-本次将生成 8 章
 
-（章节内容自动生成，并保存在 novels/ 文件夹）
+复制 `.env.example` 为 `.env`，填写模型服务商配置：
+
+```dotenv
+NOVEL_API_KEY=你的_API_Key
+NOVEL_BASE_URL=https://api.deepseek.com/v1
+NOVEL_MODEL=deepseek-chat
+NOVEL_TIMEOUT=120
+NOVEL_OUTPUT_DIR=novels
+# 可选：自定义 SQLite 路径
+# NOVEL_DB_PATH=data/novels.sqlite3
 ```
-</details>
 
----
+## 启动 Web 工作台
 
-## 🛠️ 快速开始 | Quick Start
+```bash
+streamlit run app.py
+```
 
-1. 克隆项目 & 安装依赖
+浏览器打开 Streamlit 输出的本地地址（通常为 `http://localhost:8501`）。命令行模式仍可使用：
 
-    ```bash
-    git clone https://github.com/dyytom/ai-novel-generator.git
-    cd ai-novel-generator
-    pip install -r requirements.txt
-    ```
+```bash
+python main.py
+```
 
-2. 运行主程序
+## 测试
 
-    ```bash
-    python main.py
-    ```
+```bash
+python -m unittest discover -s tests -v
+```
 
-3. 根据提示输入关键词和类型，即可在`novels/`目录看到每章和合并后的TXT文件
+测试使用临时 SQLite 数据库和 Mock 模型响应，不需要真实 API Key，也不会产生 API 费用。
 
----
+## 数据与备份
 
-## 🤖 模型接入方式 | How to Plug Your Model
+- SQLite 数据库默认保存到 `data/novels.sqlite3`。
+- Markdown 和 TXT 导出保存在 `novels/` 下。
+- `data/` 和 `novels/` 是本地用户数据目录，不会提交到 Git。
+- 请定期备份这两个目录；目前没有内置云同步或账号系统。
 
-1. 打开 `generator/model_api.py`
+## 安全
 
-   - 你可自由替换 `generate_chapter` 函数逻辑为任意本地 / 第三方云大模型接口
-   - 示例（以本地 http 服务为例）：
+不要将真实 API Key、个人小说草稿或数据库备份提交到公开仓库。公开仓库只包含无密钥的 `.env.example`。
 
-    ```python
-    import requests
+## 路线图
 
-    def generate_chapter(prompt, index):
-        r = requests.post('http://localhost:8000/generate', json={'prompt': prompt})
-        return r.json()['text']
-    ```
+- [x] OpenAI 兼容模型调用和本地密钥配置
+- [x] 命令行生成与章节导出
+- [x] Streamlit 浏览器创作工作台
+- [x] 多小说项目与 SQLite 本地持久化
+- [x] 设定、大纲、章节编辑与 TXT 下载
+- [x] 基础单元测试与 CI 工作流
+- [x] 可编辑、持久化的长篇记忆与人物关系 / 伏笔追踪基础版
+- [ ] 自动化设定一致性检查与分层记忆检索
+- [ ] 流式生成、断点续写和任务队列
+- [ ] 多用户协作、账号权限和云端部署
+- [ ] 端到端测试、覆盖率报告和发布流程
 
-2. 集成 Huggingface、ChatGLM、qwen、deepseek、Gemini、Moonshot、阿里千问等都非常方便！
+## 贡献
 
----
+欢迎提交 Issue 和 Pull Request。提交前请运行单元测试。
 
-## 🧩 常见问题 FAQ
+## License
 
-- **如何保证安全？**
-    - 本项目无任何内嵌 API key/密码
-    - 仅本地写文件、零安全风险
-    - 开源协议 MIT
-
-- **可以自己二次开发吗？**
-    - 代码结构极简清晰，适合魔改或当写小说骨架
-
-- **如何云部署？**
-    - 项目不需要远程依赖，可随时在本地/服务器上运行
-
----
-
-## 🤝 开源贡献 | Contributing
-
-- 欢迎提交 PR 或 Issue 改进项目
-- 如需贡献大模型适配/演示，可补充`model_api.py`用法
-- 建议附加测试代码和中英文注释
-
----
-
-## 📮 联系交流
-
-- **Issues** 欢迎直接提交
-- 邮箱联系：3974394625@qq.com
-- 也可在 Discussions 区参与交流
-
----
-
-## 📝 License
-
-MIT License，完全开源自由使用！
-
----小白第一个公开项目欢迎提意见修改
-
-> 如果你喜欢这个项目，欢迎 Star & Fork，让更多人看到你的作品！
+MIT

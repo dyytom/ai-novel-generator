@@ -1,2 +1,4 @@
-# 需要的依赖包
-requests
+# Runtime dependencies
+requests>=2.31.0
+python-dotenv>=1.0.0
+streamlit>=1.35.0
