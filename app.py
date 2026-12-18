@@ -108,16 +108,10 @@ with tab_outline:
 
 with tab_memory:
     st.write("长篇记忆用于跨章节追踪剧情摘要、人物状态与关系、不可违反的世界规则，以及尚未回收的伏笔。内容会随项目保存，也可以手动修改。")
-    story_memory = st.text_area(
-        "故事记忆（可编辑）",
-        value=settings.get("story_memory", ""),
-        height=360,
-        key=f"story_memory_{project_id}",
-        placeholder="尚未建立记忆。生成若干章节后，点击下方按钮整理；也可以直接填写。",
-    )
+    memory_key = f"story_memory_{project_id}"
     if st.button("🧠 根据已写章节整理 / 更新记忆", disabled=not chapters):
-        source_chapters = "\n\n".join(
-            f"第{item['chapter_number']}章：\n{item['content'][:5000]}"
+        source_chapters = "\\n\\n".join(
+            f"第{item['chapter_number']}章：\\n{item['content'][:5000]}"
             for item in chapters[-12:]
         )
         memory_prompt = f"""请为长篇小说《{title}》更新一份可供后续章节使用的连续性记忆。
@@ -127,7 +121,7 @@ with tab_memory:
 人物设定：{characters}
 故事大纲：{outline}
 已有记忆（如有，请在保留仍有效信息的基础上更新）：
-{story_memory}
+{settings.get("story_memory", "")}
 最近章节正文（最多提供最近12章）：
 {source_chapters}
 
@@ -140,14 +134,21 @@ with tab_memory:
 内容务必具体、简洁、可直接用于后续章节创作。"""
         try:
             with st.spinner("正在梳理人物、剧情和伏笔……"):
-                story_memory = generate_text(
+                updated_memory = generate_text(
                     memory_prompt,
                     system_prompt="你是严谨的长篇小说连续性编辑。只根据提供的设定和正文提取信息，不能臆造情节。",
                 )
-            st.session_state[f"story_memory_{project_id}"] = story_memory
-            st.success("长篇记忆已更新；保存项目后会持续保留。")
+            st.session_state[memory_key] = updated_memory
+            st.success("长篇记忆已更新。请检查下方内容，项目会自动保存。")
         except ModelAPIError as exc:
             st.error(str(exc))
+    story_memory = st.text_area(
+        "故事记忆（可编辑）",
+        value=settings.get("story_memory", ""),
+        height=360,
+        key=memory_key,
+        placeholder="尚未建立记忆。生成若干章节后，点击上方按钮整理；也可以直接填写。",
+    )
 
 current_settings = {
     "genre": genre,
