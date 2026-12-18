@@ -16,6 +16,7 @@ DEFAULT_SETTINGS = {
     "world_setting": "",
     "characters": "",
     "outline": "",
+    "story_memory": "",
 }
 
 
