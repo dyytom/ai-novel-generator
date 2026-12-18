@@ -1,15 +1,14 @@
-"""OpenAI-compatible chat completion client used by the novel generator.
-
-Configure it with NOVEL_API_KEY, NOVEL_BASE_URL and NOVEL_MODEL.
-The default endpoint and model target DeepSeek's OpenAI-compatible API.
-"""
+"""OpenAI-compatible chat completion client used by the novel generator."""
 from __future__ import annotations
 
 import os
 from typing import Any
 
 import requests
+from dotenv import load_dotenv
 
+# Load local developer configuration; real secrets stay in the ignored .env file.
+load_dotenv()
 
 DEFAULT_BASE_URL = "https://api.deepseek.com/v1"
 DEFAULT_MODEL = "deepseek-chat"
