@@ -225,7 +225,8 @@ with tab_structured:
                 delete_foreshadowing(item["id"])
                 st.rerun()
 
-\ncurrent_settings = {
+
+current_settings = {
     "genre": genre,
     "premise": premise,
     "keywords": keywords,
