@@ -156,6 +156,11 @@ def build_next_chapter_context(project_id: int, previous_chapter_content: str = 
     summary_text = "\n".join(
         f"- 第{r['chapter_number']}章：{r['summary']}" for r in summaries
     ) or "（暂无章节摘要）"
+    latest_states: dict[str, str] = {}
+    for item in summaries:
+        for name, state in item.get("character_states", {}).items():
+            latest_states[name] = state
+    state_text = "\n".join(f"- {name}：{state}" for name, state in latest_states.items()) or "（暂无人物状态记录）"
     ending = previous_chapter_content.strip()[-1800:] if previous_chapter_content else "这是故事开端。"
     return f"""【世界观硬规则（必须遵守）】
 {rule_text}
