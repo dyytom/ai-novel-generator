@@ -18,7 +18,11 @@ from generator.storage import (
     save_world_rule, list_world_rules, delete_world_rule,
     add_foreshadowing, list_foreshadowing, update_foreshadowing, delete_foreshadowing,
 )
-from generator.story_memory import build_story_memory_prompt\nfrom generator.long_memory import (\n    analysis_system_prompt, build_next_chapter_context, extraction_prompt,\n    parse_extraction, persist_chapter_analysis,\n)
+from generator.story_memory import build_story_memory_prompt
+from generator.long_memory import (
+    analysis_system_prompt, build_next_chapter_context, extraction_prompt,
+    parse_extraction, persist_chapter_analysis,
+)
 
 st.set_page_config(page_title="AI Novel Studio", page_icon="📚", layout="wide")
 st.title("📚 AI Novel Studio")
