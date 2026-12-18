@@ -5,7 +5,7 @@ import json
 import os
 import sqlite3
 from pathlib import Path
-from typing import Any
+from typing import Any, Iterator
 
 DEFAULT_DB_PATH = Path(os.getenv("NOVEL_DB_PATH", "data/novels.sqlite3"))
 DEFAULT_SETTINGS = {
@@ -23,11 +23,25 @@ def _connect(db_path: str | Path | None = None) -> sqlite3.Connection:
     path.parent.mkdir(parents=True, exist_ok=True)
     connection = sqlite3.connect(path)
     connection.row_factory = sqlite3.Row
+    connection.execute("PRAGMA foreign_keys = ON")
     return connection
 
 
+@contextmanager
+def _db(db_path: str | Path | None = None) -> Iterator[sqlite3.Connection]:
+    connection = _connect(db_path)
+    try:
+        yield connection
+        connection.commit()
+    except Exception:
+        connection.rollback()
+        raise
+    finally:
+        connection.close()
+
+
 def init_db(db_path: str | Path | None = None) -> None:
-    with _connect(db_path) as conn:
+    with _db(db_path) as conn:
         conn.execute("""
             CREATE TABLE IF NOT EXISTS projects (
                 id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -53,7 +67,7 @@ def init_db(db_path: str | Path | None = None) -> None:
 
 def list_projects(db_path: str | Path | None = None) -> list[dict[str, Any]]:
     init_db(db_path)
-    with _connect(db_path) as conn:
+    with _db(db_path) as conn:
         rows = conn.execute(
             "SELECT id, title, created_at, updated_at FROM projects ORDER BY updated_at DESC, id DESC"
         ).fetchall()
@@ -65,7 +79,7 @@ def create_project(title: str, db_path: str | Path | None = None) -> int:
     if not title:
         raise ValueError("小说名称不能为空。")
     init_db(db_path)
-    with _connect(db_path) as conn:
+    with _db(db_path) as conn:
         cursor = conn.execute(
             "INSERT INTO projects(title, settings_json) VALUES (?, ?)",
             (title, json.dumps(DEFAULT_SETTINGS, ensure_ascii=False)),
@@ -75,7 +89,7 @@ def create_project(title: str, db_path: str | Path | None = None) -> int:
 
 def get_project(project_id: int, db_path: str | Path | None = None) -> dict[str, Any] | None:
     init_db(db_path)
-    with _connect(db_path) as conn:
+    with _db(db_path) as conn:
         row = conn.execute("SELECT * FROM projects WHERE id = ?", (project_id,)).fetchone()
     if row is None:
         return None
@@ -98,7 +112,7 @@ def update_project(
     if not title:
         raise ValueError("小说名称不能为空。")
     init_db(db_path)
-    with _connect(db_path) as conn:
+    with _db(db_path) as conn:
         cursor = conn.execute(
             """UPDATE projects SET title = ?, settings_json = ?,
                updated_at = CURRENT_TIMESTAMP WHERE id = ?""",
@@ -110,7 +124,7 @@ def update_project(
 
 def list_chapters(project_id: int, db_path: str | Path | None = None) -> list[dict[str, Any]]:
     init_db(db_path)
-    with _connect(db_path) as conn:
+    with _db(db_path) as conn:
         rows = conn.execute(
             """SELECT chapter_number, content, created_at, updated_at
                FROM chapters WHERE project_id = ? ORDER BY chapter_number""",
@@ -130,7 +144,7 @@ def save_project_chapter(
     if not content.strip():
         raise ValueError("章节内容不能为空。")
     init_db(db_path)
-    with _connect(db_path) as conn:
+    with _db(db_path) as conn:
         conn.execute(
             """INSERT INTO chapters(project_id, chapter_number, content)
                VALUES (?, ?, ?)
@@ -142,6 +156,6 @@ def save_project_chapter(
 
 def delete_project(project_id: int, db_path: str | Path | None = None) -> None:
     init_db(db_path)
-    with _connect(db_path) as conn:
+    with _db(db_path) as conn:
         conn.execute("PRAGMA foreign_keys = ON")
         conn.execute("DELETE FROM projects WHERE id = ?", (project_id,))
