@@ -250,7 +250,8 @@ with tab_memory_db:
                     delete_foreshadowing(clue["id"])
                     st.rerun()
 
-\ncurrent_settings = {
+
+current_settings = {
     "genre": genre,
     "premise": premise,
     "keywords": keywords,
