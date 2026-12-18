@@ -1,18 +1,17 @@
-# AI Novel Generator | AI 小说创作引擎
+# AI Novel Generator | AI 小说创作平台
 
-一个轻量、可配置模型服务的中文 AI 小说创作工具。支持 OpenAI 兼容 Chat Completions API、命令行生成，以及 Streamlit 浏览器创作工作台。
+面向中文长篇小说创作的开源 AI 工作台，支持 OpenAI 兼容模型、多个小说项目、世界观与人物设定、故事大纲、章节生成、SQLite 本地持久化和 TXT 导出。
 
-## 当前功能
+## 功能
 
-- OpenAI 兼容模型接口（默认配置为 DeepSeek API，可更换服务商）
-- 从本地 `.env` 或环境变量读取 API Key，不将密钥写入源码
-- 命令行和浏览器两种使用方式
-- 浏览器工作台支持创意设定、世界观、人物卡、故事大纲和章节生成
-- 章节单独保存为 UTF-8 Markdown，自动导出整本和分卷 TXT
-- 生成中断时保留已完成章节
-- 基础自动化单元测试
-
-> 当前工作台是单用户本地 MVP。项目/章节元数据数据库、跨设备同步、长期记忆检索、协作、多用户鉴权和云端部署仍属于后续工作；浏览器会话状态不会自动持久化。
+- **多模型 API**：兼容 OpenAI Chat Completions 格式；默认配置 DeepSeek，可自定义 API 地址和模型名。
+- **安全配置**：从本地 `.env` 或环境变量读取 API Key；不要提交真实密钥。
+- **多项目管理**：创建并切换不同小说项目。
+- **设定管理**：保存题材、核心创意、关键词、世界观、人物卡和故事大纲。
+- **连续创作**：自动读取上一章末尾作为下一章上下文；生成中断时保留已完成章节。
+- **本地持久化**：SQLite 保存项目设定与章节，重启后仍可继续编辑。
+- **章节编辑与导出**：可编辑并保存章节，下载整本 TXT；同时在本地生成 Markdown 和分卷文件。
+- **自动测试**：GitHub Actions 在 push / pull request 时运行单元测试。
 
 ## 环境要求
 
@@ -38,7 +37,7 @@ python -m venv .venv
 pip install -r requirements.txt
 ```
 
-复制 `.env.example` 为 `.env`，填写服务商参数：
+复制 `.env.example` 为 `.env`，填写模型服务商配置：
 
 ```dotenv
 NOVEL_API_KEY=你的_API_Key
@@ -46,23 +45,21 @@ NOVEL_BASE_URL=https://api.deepseek.com/v1
 NOVEL_MODEL=deepseek-chat
 NOVEL_TIMEOUT=120
 NOVEL_OUTPUT_DIR=novels
+# 可选：自定义 SQLite 路径
+# NOVEL_DB_PATH=data/novels.sqlite3
 ```
 
-## 启动浏览器工作台
+## 启动 Web 工作台
 
 ```bash
 streamlit run app.py
 ```
 
-终端会显示本地访问地址，通常为 `http://localhost:8501`。也可以使用命令行版本：
+浏览器打开 Streamlit 输出的本地地址（通常为 `http://localhost:8501`）。命令行模式仍可使用：
 
 ```bash
 python main.py
 ```
-
-## 更换模型服务商
-
-只要服务商兼容 OpenAI Chat Completions API，通常只需修改 `NOVEL_API_KEY`、`NOVEL_BASE_URL` 和 `NOVEL_MODEL`。接口请求地址会自动拼接 `/chat/completions`。不同服务商的模型名称、API 地址和兼容程度可能不同，请以服务商文档为准。
 
 ## 测试
 
@@ -70,28 +67,35 @@ python main.py
 python -m unittest discover -s tests -v
 ```
 
-## 安全说明
+测试使用临时 SQLite 数据库和 Mock 模型响应，不需要真实 API Key，也不会产生 API 费用。
 
-- 不要将真实 API Key 提交到 GitHub。
-- `.env` 已加入 `.gitignore`；公开仓库只保留无密钥的 `.env.example`。
-- API Key 应由你从所选模型服务商官方渠道申请和管理。
+## 数据与备份
+
+- SQLite 数据库默认保存到 `data/novels.sqlite3`。
+- Markdown 和 TXT 导出保存在 `novels/` 下。
+- `data/` 和 `novels/` 是本地用户数据目录，不会提交到 Git。
+- 请定期备份这两个目录；目前没有内置云同步或账号系统。
+
+## 安全
+
+不要将真实 API Key、个人小说草稿或数据库备份提交到公开仓库。公开仓库只包含无密钥的 `.env.example`。
 
 ## 路线图
 
-- [x] 真实 OpenAI 兼容 API 调用
-- [x] 环境变量配置与密钥保护
-- [x] 章节保存、整本导出和分卷导出
-- [x] 基础单元测试
-- [x] Streamlit 浏览器创作工作台 MVP
-- [x] 世界观、人物卡、大纲和章节生成入口
-- [ ] 项目/章节数据库与重启后自动恢复
-- [ ] 长篇记忆检索、人物关系图谱与设定一致性检查
+- [x] OpenAI 兼容模型调用和本地密钥配置
+- [x] 命令行生成与章节导出
+- [x] Streamlit 浏览器创作工作台
+- [x] 多小说项目与 SQLite 本地持久化
+- [x] 设定、大纲、章节编辑与 TXT 下载
+- [x] 基础单元测试与 CI 工作流
+- [ ] 长篇分层记忆、人物关系和设定一致性检查
 - [ ] 流式生成、断点续写和任务队列
-- [ ] 更多模型适配、CI 自动化和部署方案
+- [ ] 多用户协作、账号权限和云端部署
+- [ ] 端到端测试、覆盖率报告和发布流程
 
 ## 贡献
 
-欢迎提交 Issue 和 Pull Request。建议在提交前运行单元测试。
+欢迎提交 Issue 和 Pull Request。提交前请运行单元测试。
 
 ## License
 
