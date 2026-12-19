@@ -3,20 +3,20 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from generator.chapter_maker import (
+from studio.chapter_maker import (
     NovelPipeline,
     merge_chapters,
     save_and_merge_chapters,
     save_chapter,
 )
-from generator.config import LLMConfig, load_config, save_config
-from generator.memory_store import (
+from studio.config import LLMConfig, load_config, save_config
+from studio.memory_store import (
     NovelProjectStore,
     extract_json_block,
     list_projects,
     slugify_project_id,
 )
-from generator.model_api import generate_chapter
+from studio.model_api import generate_chapter
 
 
 def test_config_save_load_and_mask(tmp_path: Path, monkeypatch) -> None:

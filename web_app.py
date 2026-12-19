@@ -13,11 +13,11 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from typing import Any, Dict, Optional
 
-from generator import __version__
-from generator.chapter_maker import NovelPipeline
-from generator.config import LLMConfig, PROVIDER_PRESETS, load_config, save_config
-from generator.memory_store import NovelProjectStore, list_projects, slugify_project_id
-from generator.model_api import LLMClient
+from studio import __version__
+from studio.chapter_maker import NovelPipeline
+from studio.config import LLMConfig, PROVIDER_PRESETS, load_config, save_config
+from studio.memory_store import NovelProjectStore, list_projects, slugify_project_id
+from studio.model_api import LLMClient
 
 
 class JobManager:

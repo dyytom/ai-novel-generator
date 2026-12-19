@@ -8,6 +8,19 @@
 
 > **English Summary:** A lightweight, zero-framework local AI long-form novel studio (Web UI + CLI) with a 4-stage continuity engine (Story Bible → Chapter Outline → Chapter Generation → Rolling Summary & Character State Tracking), supporting any OpenAI-compatible LLM (DeepSeek, SiliconFlow, Qwen, Gemini, OpenAI, local Ollama) plus an offline Demo Mode for instant testing.
 
+- **多模型 API**：兼容 OpenAI Chat Completions 格式；默认配置 DeepSeek，可自定义 API 地址和模型名。
+- **安全配置**：从本地 `.env` 或环境变量读取 API Key；不要提交真实密钥。
+- **多项目管理**：创建并切换不同小说项目。
+- **设定管理**：保存题材、核心创意、关键词、世界观、人物卡和故事大纲。
+- **连续创作**：将上一章结尾与长篇记忆共同注入后续章节；生成中断时保留已完成章节。
+- **结构化长篇记忆**：每章生成后自动提取章节摘要、人物状态、关系变化、世界规则和伏笔；结果写入 SQLite。
+- **记忆库管理**：可视化管理人物关系、锁定世界规则与伏笔，支持增删改和伏笔 open / resolved 状态切换。
+- **上下文自动拼装**：下一章自动注入锁定规则、人物状态与关系、未回收伏笔、最近 5 章摘要及上一章结尾。
+- **兼容旧记忆**：原有可编辑的长篇记忆字段继续保留，作为补充背景。
+- **本地持久化**：SQLite 保存项目设定与章节，重启后仍可继续编辑。
+- **章节编辑与导出**：可编辑并保存章节，下载整本 TXT；同时在本地生成 Markdown 和分卷文件。
+- **自动测试**：GitHub Actions 在 push / pull request 时运行单元测试。
+
 ## 核心特性
 
 - **本地 Web 可视化工作台（免安装 Node/Flask）**：基于 Python 标准库启动，内置多项目管理、Story Bible 编辑、分章大纲、正文精修、实时进度条、模型连通性测试与一键导出。
@@ -127,3 +140,30 @@ python -m unittest discover -s tests -v
 ## 开源协议
 
 本项目基于 [MIT License](https://www.google.com/search?q=LICENSE) 开源。
+
+## 安全
+
+不要将真实 API Key、个人小说草稿或数据库备份提交到公开仓库。公开仓库只包含无密钥的 `.env.example`。
+
+## 路线图
+
+- [x] OpenAI 兼容模型调用和本地密钥配置
+- [x] 命令行生成与章节导出
+- [x] Streamlit 浏览器创作工作台
+- [x] 多小说项目与 SQLite 本地持久化
+- [x] 设定、大纲、章节编辑与 TXT 下载
+- [x] 基础单元测试与 CI 工作流
+- [x] 可编辑、持久化的长篇记忆与人物关系 / 伏笔追踪基础版
+- [x] 结构化章节记忆提取、世界规则锁、上下文自动拼装与记忆库 CRUD
+- [ ] 自动化设定一致性检查与分层记忆检索
+- [ ] 流式生成、断点续写和任务队列
+- [ ] 多用户协作、账号权限和云端部署
+- [ ] 端到端测试、覆盖率报告和发布流程
+
+## 贡献
+
+欢迎提交 Issue 和 Pull Request。提交前请运行单元测试。
+
+## License
+
+MIT
